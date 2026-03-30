@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Аналитика продаж — SK & DM серии</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --bg2: #161616;
+    --bg3: #1e1e1e;
+    --bg4: #252525;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f0f0;
+    --text2: #888;
+    --text3: #555;
+    --blue: #4a9eff;
+    --blue-bg: rgba(74,158,255,0.1);
+    --purple: #a78bfa;
+    --purple-bg: rgba(167,139,250,0.1);
+    --green: #34d399;
+    --green-bg: rgba(52,211,153,0.1);
+    --amber: #fbbf24;
+    --amber-bg: rgba(251,191,36,0.1);
+    --coral: #f87171;
+    --coral-bg: rgba(248,113,113,0.1);
+    --pink: #f472b6;
+    --pink-bg: rgba(244,114,182,0.1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* HEADER */
+  .header {
+    padding: 28px 32px 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-top {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .logo {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .title {
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .nav {
+    display: flex;
+    gap: 0;
+  }
+  .nav-btn {
+    padding: 10px 20px;
+    background: transparent;
+    border: none;
+    color: var(--text3);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .nav-btn:hover { color: var(--text2); }
+  .nav-btn.active { color: var(--text); border-bottom-color: var(--blue); }
+  .nav-btn.store-ushce.active { border-bottom-color: var(--blue); color: var(--blue); }
+  .nav-btn.store-delta.active { border-bottom-color: var(--amber); color: var(--amber); }
+  .nav-btn.store-beo.active { border-bottom-color: var(--pink); color: var(--pink); }
+  .nav-btn.store-compare.active { border-bottom-color: var(--green); color: var(--green); }
+
+  /* MAIN */
+  .main { padding: 24px 32px; max-width: 1400px; }
+
+  /* VIEWS */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* SERIES TOGGLE */
+  .series-toggle {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 24px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+    width: fit-content;
+  }
+  .series-btn {
+    padding: 7px 20px;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    color: var(--text2);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .series-btn.active-sk { background: var(--blue-bg); color: var(--blue); }
+  .series-btn.active-dm { background: var(--amber-bg); color: var(--amber); }
+
+  /* METRICS ROW */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0,1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .metric-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    transition: border-color 0.2s;
+  }
+  .metric-card:hover { border-color: var(--border2); }
+  .metric-label {
+    font-size: 11px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+    font-family: 'DM Mono', monospace;
+  }
+  .metric-value {
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .metric-sub { font-size: 12px; color: var(--text3); }
+
+  /* CHARTS ROW */
+  .charts-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .chart-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .card-title {
+    font-size: 12px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 14px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: var(--text2);
+  }
+  .leg-dot {
+    width: 8px; height: 8px;
+    border-radius: 2px;
+    display: inline-block;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  /* TABLE CARD */
+  .table-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .table-controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .cat-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+  .cat-btn {
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    color: var(--text3);
+    background: transparent;
+    transition: all 0.12s;
+  }
+  .cat-btn:hover { color: var(--text2); border-color: var(--border2); }
+  .cat-btn.active { font-weight: 500; }
+  .search-box {
+    margin-left: auto;
+    padding: 7px 12px;
+    background: var(--bg4);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    width: 220px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .search-box:focus { border-color: var(--border2); }
+  .search-box::placeholder { color: var(--text3); }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+  .tbl th {
+    text-align: left;
+    padding: 8px 10px;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text3);
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .tbl td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tbl tr:last-child td { border-bottom: none; }
+  .tbl tr:hover td { background: var(--bg4); color: var(--text); }
+  .tbl td.num { text-align: right; font-family: 'DM Mono', monospace; font-size: 12px; }
+  .sku-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+  .bar-track { background: var(--bg4); border-radius: 2px; height: 4px; width: 100%; }
+  .bar-fill { height: 4px; border-radius: 2px; }
+  .zero { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text3); }
+
+  /* COMPARE VIEW */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .store-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .store-name {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .store-name.ushce { color: var(--blue); }
+  .store-name.delta { color: var(--amber); }
+  .store-name.beo { color: var(--pink); }
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-label { color: var(--text3); font-family: 'DM Mono', monospace; font-size: 11px; }
+  .stat-val { color: var(--text); font-weight: 500; font-family: 'DM Mono', monospace; }
+
+  /* TOP LIST */
+  .top-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .top-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .top-item:last-child { border-bottom: none; }
+  .top-rank {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    width: 20px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .top-name { flex: 1; font-size: 13px; color: var(--text2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top-store { font-size: 11px; font-family: 'DM Mono', monospace; padding: 2px 6px; border-radius: 4px; flex-shrink: 0; }
+  .top-store.ushce { background: var(--blue-bg); color: var(--blue); }
+  .top-store.delta { background: var(--amber-bg); color: var(--amber); }
+  .top-store.beo { background: var(--pink-bg); color: var(--pink); }
+  .top-sold { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--text); font-weight: 500; flex-shrink: 0; width: 36px; text-align: right; }
+  .top-bar-wrap { width: 100px; flex-shrink: 0; }
+
+  @media (max-width: 900px) {
+    .main { padding: 16px; }
+    .header { padding: 16px 16px 0; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .charts-row { grid-template-columns: 1fr; }
+    .compare-grid { grid-template-columns: 1fr; }
+    .search-box { width: 100%; margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <span class="logo">sales / 2025</span>
+    <span class="title">SK & DM серии</span>
+  </div>
+  <nav class="nav">
+    <button class="nav-btn store-ushce active" onclick="setStore('ushce')">УШЧЕ</button>
+    <button class="nav-btn store-delta" onclick="setStore('delta')">Delta</button>
+    <button class="nav-btn store-beo" onclick="setStore('beo')">BEO</button>
+    <button class="nav-btn store-compare" onclick="setStore('compare')">Сравнение</button>
+  </nav>
+</div>
+
+<div class="main">
+
+  <!-- USHCE -->
+  <div class="view active" id="view-ushce">
+    <div class="series-toggle">
+      <button class="series-btn active-sk" onclick="setSeries('ushce','SK',this)">SK серия</button>
+      <button class="series-btn" onclick="setSeries('ushce','DM',this)">DM серия</button>
+    </div>
+    <div id="ushce-content"></div>
+  </div>
+
+  <!-- DELTA -->
+  <div class="view" id="view-delta">
+    <div class="series-toggle">
+      <button class="series-btn active-sk" onclick="setSeries('delta','SK',this)">SK серия</button>
+      <button class="series-btn" onclick="setSeries('delta','DM',this)">DM серия</button>
+    </div>
+    <div id="delta-content"></div>
+  </div>
+
+  <!-- BEO -->
+  <div class="view" id="view-beo">
+    <div class="series-toggle">
+      <button class="series-btn active-sk" onclick="setSeries('beo','SK',this)">SK серия</button>
+      <button class="series-btn" onclick="setSeries('beo','DM',this)">DM серия</button>
+    </div>
+    <div id="beo-content"></div>
+  </div>
+
+  <!-- COMPARE -->
+  <div class="view" id="view-compare">
+    <div id="compare-content"></div>
+  </div>
+
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+
+const DATA = {
+  ushce: {
+    SK: {
+      summary: { SKS:{sold:245,revenue:312416,items:39}, SKM:{sold:210,revenue:456172,items:45}, SKL:{sold:206,revenue:612098,items:41} },
+      items: [{"name":"Zelenooka panda","sku":"SKS016","cat":"SKS","sold":14,"rev":17814},{"name":"Beli pas","sku":"SKS015","cat":"SKS","sold":11,"rev":16250},{"name":"Iz cistog srca","sku":"SKS024","cat":"SKS","sold":11,"rev":14750},{"name":"Masta o moru","sku":"SKS029","cat":"SKS","sold":11,"rev":14001},{"name":"Visoki momak","sku":"SKS033","cat":"SKS","sold":11,"rev":15025},{"name":"Pogled pop-arta","sku":"SKS006","cat":"SKS","sold":10,"rev":11002},{"name":"Budjenje duse","sku":"SKS014","cat":"SKS","sold":10,"rev":12002},{"name":"Nevinost i plemenitost","sku":"SKS022","cat":"SKS","sold":10,"rev":12002},{"name":"Sin kralja","sku":"SKS030","cat":"SKS","sold":10,"rev":12064},{"name":"Macka i duga","sku":"SKS003","cat":"SKS","sold":9,"rev":11251},{"name":"Mali princ i lisica","sku":"SKS025","cat":"SKS","sold":9,"rev":9003},{"name":"Golupcici","sku":"SKS031","cat":"SKS","sold":9,"rev":13000},{"name":"Vuk na livadi","sku":"SKS009","cat":"SKS","sold":8,"rev":11000},{"name":"Macka i hortenzija","sku":"SKS004","cat":"SKS","sold":7,"rev":9250},{"name":"Osvajanje Everesta","sku":"SKS005","cat":"SKS","sold":7,"rev":9750},{"name":"Zenska neznost","sku":"SKS007","cat":"SKS","sold":7,"rev":9750},{"name":"Jazavicar u setnji","sku":"SKS013","cat":"SKS","sold":7,"rev":7751},{"name":"Nikola Tesla pop-art","sku":"SKS028","cat":"SKS","sold":7,"rev":8501},{"name":"Zena sunce","sku":"SKS034","cat":"SKS","sold":7,"rev":8001},{"name":"Zitno polje (Van Gog)","sku":"SKS045","cat":"SKS","sold":7,"rev":8750},{"name":"Bogatstvo i prosperitet","sku":"SKS019","cat":"SKS","sold":6,"rev":7500},{"name":"Snaucer (pop-art)","sku":"SKS026","cat":"SKS","sold":6,"rev":7750},{"name":"Najpoznatiji pogled","sku":"SKS032","cat":"SKS","sold":6,"rev":8250},{"name":"Devojcica u stilu anime","sku":"SKS042","cat":"SKS","sold":6,"rev":7500},{"name":"Bubamara","sku":"SKS043","cat":"SKS","sold":6,"rev":8000},{"name":"Leptir Monarh","sku":"SKS020","cat":"SKS","sold":5,"rev":6750},{"name":"Petao zvani radost","sku":"SKS021","cat":"SKS","sold":5,"rev":6500},{"name":"Na bazenu","sku":"SKS011","cat":"SKS","sold":4,"rev":5250},{"name":"Snazan i nevin","sku":"SKS017","cat":"SKS","sold":4,"rev":5250},{"name":"Paun u bojama duge","sku":"SKS039","cat":"SKS","sold":4,"rev":5000},{"name":"Put kuci","sku":"SKS035","cat":"SKS","sold":3,"rev":3750},{"name":"Pozdrav sa Santorinija","sku":"SKS040","cat":"SKS","sold":3,"rev":3750},{"name":"Pobednik","sku":"SKS038","cat":"SKS","sold":2,"rev":2500},{"name":"Labudova vernost","sku":"SKS048","cat":"SKS","sold":2,"rev":2500},{"name":"Crvena ruza","sku":"SKS044","cat":"SKS","sold":1,"rev":1250},{"name":"Slatka borovnica","sku":"SKS041","cat":"SKS","sold":0,"rev":0},{"name":"Radoznala zaba","sku":"SKS046","cat":"SKS","sold":0,"rev":0},{"name":"Prelepi pejzaz","sku":"SKS050","cat":"SKS","sold":0,"rev":0},{"name":"Cestitamo!","sku":"SKS049","cat":"SKS","sold":0,"rev":0},{"name":"Nocna sakura","sku":"SKM028","cat":"SKM","sold":17,"rev":37084},{"name":"Osvajac visina","sku":"SKM017","cat":"SKM","sold":12,"rev":27500},{"name":"Kanagava","sku":"SKM029","cat":"SKM","sold":12,"rev":27500},{"name":"U zalazak","sku":"SKM003","cat":"SKM","sold":11,"rev":25833},{"name":"Zdravo, Kiti!","sku":"SKM012","cat":"SKM","sold":9,"rev":20750},{"name":"Macka u cvecu","sku":"SKM021","cat":"SKM","sold":9,"rev":20333},{"name":"Dorucak u Parizu","sku":"SKM002","cat":"SKM","sold":8,"rev":17500},{"name":"Magicni mesec","sku":"SKM010","cat":"SKM","sold":8,"rev":17500},{"name":"Beli Andjeo","sku":"SKM023","cat":"SKM","sold":8,"rev":18750},{"name":"Beg van grada","sku":"SKM031","cat":"SKM","sold":8,"rev":13335},{"name":"Susret na reci","sku":"SKM009","cat":"SKM","sold":7,"rev":15333},{"name":"Gracioznost","sku":"SKM014","cat":"SKM","sold":7,"rev":12918},{"name":"Kralj dzungle","sku":"SKM020","cat":"SKM","sold":7,"rev":16250},{"name":"Rakun u cvecu","sku":"SKM025","cat":"SKM","sold":7,"rev":15000},{"name":"Raznobojnost","sku":"SKM027","cat":"SKM","sold":7,"rev":15417},{"name":"Vaza sa irisima (Van Gog)","sku":"SKM005","cat":"SKM","sold":5,"rev":10833},{"name":"Na poljani","sku":"SKM006","cat":"SKM","sold":5,"rev":9168},{"name":"Lepotica u lavandi","sku":"SKM008","cat":"SKM","sold":5,"rev":11583},{"name":"Udvoje","sku":"SKM019","cat":"SKM","sold":5,"rev":11250},{"name":"Na plazi","sku":"SKM022","cat":"SKM","sold":5,"rev":10833},{"name":"Magnolija","sku":"SKM024","cat":"SKM","sold":5,"rev":11250},{"name":"Ponovo na moru","sku":"SKM026","cat":"SKM","sold":5,"rev":8751},{"name":"Idila","sku":"SKM033","cat":"SKM","sold":5,"rev":10417},{"name":"Hajmo u Italiju","sku":"SKM043","cat":"SKM","sold":5,"rev":10417},{"name":"Selo","sku":"SKM030","cat":"SKM","sold":4,"rev":8667},{"name":"DJ Majmun","sku":"SKM032","cat":"SKM","sold":3,"rev":7083},{"name":"U cvatu","sku":"SKM034","cat":"SKM","sold":3,"rev":6667},{"name":"Legenda br. 1","sku":"SKM035","cat":"SKM","sold":3,"rev":6583},{"name":"Komsiluk","sku":"SKM039","cat":"SKM","sold":3,"rev":6250},{"name":"Pogled lava","sku":"SKM004","cat":"SKM","sold":2,"rev":4167},{"name":"Brate!","sku":"SKM016","cat":"SKM","sold":2,"rev":4583},{"name":"Crvena jedra i ajsberg","sku":"SKM036","cat":"SKM","sold":2,"rev":4167},{"name":"Izvan sela","sku":"SKM001","cat":"SKM","sold":1,"rev":2083},{"name":"Sareno drvece","sku":"SKM018","cat":"SKM","sold":1,"rev":2083},{"name":"Tasmajdan u sutonu","sku":"SKM040","cat":"SKM","sold":1,"rev":2083},{"name":"Rajske ptice","sku":"SKM041","cat":"SKM","sold":1,"rev":2083},{"name":"Drevni Mostar","sku":"SKM042","cat":"SKM","sold":1,"rev":2083},{"name":"Pogled grabljivice","sku":"SKM013","cat":"SKM","sold":0,"rev":0},{"name":"Nocna sakura skm028 dup","sku":"SKM028d","cat":"SKM","sold":0,"rev":0},{"name":"Beograd","sku":"SKL006","cat":"SKL","sold":14,"rev":44917},{"name":"Pupurni mir","sku":"SKL007","cat":"SKL","sold":14,"rev":45617},{"name":"Pariz u prolecu","sku":"SKL002","cat":"SKL","sold":13,"rev":38676},{"name":"Veranda","sku":"SKL003","cat":"SKL","sold":11,"rev":35583},{"name":"Beg na more","sku":"SKL023","cat":"SKL","sold":10,"rev":25085},{"name":"Orijentalna dolina","sku":"SKL009","cat":"SKL","sold":9,"rev":23568},{"name":"Poljubac (Gustav Klimt)","sku":"SKL012","cat":"SKL","sold":9,"rev":28583},{"name":"Zvezdana noc (Van Gog)","sku":"SKL029","cat":"SKL","sold":9,"rev":30333},{"name":"Devojka i konj","sku":"SKL004","cat":"SKL","sold":8,"rev":24617},{"name":"Moj dom","sku":"SKL033","cat":"SKL","sold":8,"rev":25083},{"name":"Pastorala","sku":"SKL020","cat":"SKL","sold":7,"rev":20533},{"name":"Vatrica","sku":"SKL010","cat":"SKL","sold":6,"rev":18200},{"name":"Kleopatra","sku":"SKL014","cat":"SKL","sold":6,"rev":19833},{"name":"Planine i jezera","sku":"SKL018","cat":"SKL","sold":6,"rev":16742},{"name":"Zalazak u Londonu","sku":"SKL026","cat":"SKL","sold":6,"rev":17208},{"name":"Dragon","sku":"SKL005","cat":"SKL","sold":5,"rev":14700},{"name":"Trg Tajms","sku":"SKL021","cat":"SKL","sold":5,"rev":15167},{"name":"Santorini","sku":"SKL025","cat":"SKL","sold":5,"rev":13708},{"name":"Lov","sku":"SKL028","cat":"SKL","sold":5,"rev":7877},{"name":"Usamljeni zaliv","sku":"SKL038","cat":"SKL","sold":5,"rev":14146},{"name":"Dzoker","sku":"SKL008","cat":"SKL","sold":4,"rev":12367},{"name":"Grad na moru","sku":"SKL011","cat":"SKL","sold":4,"rev":12250},{"name":"Ruze u cvatu","sku":"SKL015","cat":"SKL","sold":4,"rev":8751},{"name":"Susret u sumi","sku":"SKL019","cat":"SKL","sold":4,"rev":10325},{"name":"Kosovski bozuri","sku":"SKL031","cat":"SKL","sold":4,"rev":12250},{"name":"Blagorodni predator","sku":"SKL035","cat":"SKL","sold":4,"rev":11813},{"name":"Stari Beograd","sku":"SKL039","cat":"SKL","sold":4,"rev":11667},{"name":"Srpska lepota","sku":"SKL001","cat":"SKL","sold":3,"rev":9333},{"name":"Buket","sku":"SKL016","cat":"SKL","sold":3,"rev":9333},{"name":"Ples pod mesecinom","sku":"SKL017","cat":"SKL","sold":3,"rev":9917},{"name":"Car i carica","sku":"SKL022","cat":"SKL","sold":2,"rev":6417},{"name":"Reka","sku":"SKL024","cat":"SKL","sold":1,"rev":2917},{"name":"Pop-art kafa","sku":"SKL030","cat":"SKL","sold":1,"rev":2917},{"name":"Srpski motivi","sku":"SKL042","cat":"SKL","sold":1,"rev":2917},{"name":"Setnja pod kisom","sku":"SKL046","cat":"SKL","sold":1,"rev":2917},{"name":"Ukrotitelj zmaja","sku":"SKL047","cat":"SKL","sold":1,"rev":2917},{"name":"Ponosni orao","sku":"SKL050","cat":"SKL","sold":1,"rev":2917},{"name":"Mesto sile","sku":"SKL037","cat":"SKL","sold":0,"rev":0},{"name":"Dvorac Nojsvanstajn","sku":"SKL040","cat":"SKL","sold":0,"rev":0}]
+    },
+    DM: {
+      summary: { DMS:{sold:225,revenue:390020,items:35}, DMM:{sold:190,revenue:489682,items:38}, DML:{sold:107,revenue:367518,items:42} },
+      items: [{"name":"Beli Andjeo","sku":"DMM005","cat":"DMM","sold":19,"rev":53000},{"name":"Sveti Georgije","sku":"DMM007","cat":"DMM","sold":13,"rev":34400},{"name":"Sveta Petka","sku":"DMM006","cat":"DMM","sold":10,"rev":27500},{"name":"Vece na Dunavu","sku":"DMM026","cat":"DMM","sold":10,"rev":26501},{"name":"Bogorodica Decanska","sku":"DMM002","cat":"DMM","sold":9,"rev":21001},{"name":"Pun mesec","sku":"DMM010","cat":"DMM","sold":9,"rev":24500},{"name":"Vaza sa irisima (Van Gog)","sku":"DMM011","cat":"DMM","sold":9,"rev":25000},{"name":"Gracioznost","sku":"DMM019","cat":"DMM","sold":8,"rev":21300},{"name":"Sveti Nikola cudotvorac","sku":"DMM001","cat":"DMM","sold":7,"rev":16401},{"name":"Magnolija","sku":"DMM012","cat":"DMM","sold":7,"rev":19500},{"name":"Izvan sela","sku":"DMM015","cat":"DMM","sold":7,"rev":18500},{"name":"Oci u oci","sku":"DMM017","cat":"DMM","sold":7,"rev":17001},{"name":"Korgi (pop-art)","sku":"DMM020","cat":"DMM","sold":7,"rev":18000},{"name":"Udvoje","sku":"DMM022","cat":"DMM","sold":7,"rev":18500},{"name":"Pogled lava","sku":"DMM013","cat":"DMM","sold":6,"rev":14900},{"name":"Na reci","sku":"DMM016","cat":"DMM","sold":6,"rev":11751},{"name":"Brate!","sku":"DMM021","cat":"DMM","sold":6,"rev":15900},{"name":"Isus Pantokrator","sku":"DMM004","cat":"DMM","sold":5,"rev":13000},{"name":"Lepotica u lavandi","sku":"DMM008","cat":"DMM","sold":5,"rev":13900},{"name":"Rakun i sukulenti","sku":"DMM028","cat":"DMM","sold":5,"rev":10501},{"name":"Trojstvo (Andrej Rubljov)","sku":"DMM030","cat":"DMM","sold":4,"rev":7126},{"name":"Sova-Zvezda","sku":"DMM027","cat":"DMM","sold":3,"rev":8500},{"name":"Arhangel Mihailo","sku":"DMM031","cat":"DMM","sold":3,"rev":7500},{"name":"Crvena jedra i ajsberg","sku":"DMM041","cat":"DMM","sold":3,"rev":7500},{"name":"Pariz u roze","sku":"DMM046","cat":"DMM","sold":3,"rev":7500},{"name":"Sveti Sava","sku":"DMM003","cat":"DMM","sold":2,"rev":5000},{"name":"Suncokreti","sku":"DMM018","cat":"DMM","sold":2,"rev":5500},{"name":"Co Co San","sku":"DMM035","cat":"DMM","sold":2,"rev":5000},{"name":"Bozicna zvezda","sku":"DMM024","cat":"DMM","sold":1,"rev":2500},{"name":"Jovan Krstitelj","sku":"DMM032","cat":"DMM","sold":1,"rev":2500},{"name":"Princ dzungle","sku":"DMM038","cat":"DMM","sold":1,"rev":2500},{"name":"Komsiluk","sku":"DMM039","cat":"DMM","sold":1,"rev":2500},{"name":"Gost noci","sku":"DMS009","cat":"DMS","sold":16,"rev":26002},{"name":"Masta o moru","sku":"DMS029","cat":"DMS","sold":15,"rev":27667},{"name":"Zora na Fudziju","sku":"DMS034","cat":"DMS","sold":15,"rev":25668},{"name":"Mali cilim","sku":"DMS033","cat":"DMS","sold":13,"rev":24367},{"name":"Zelenooka panda","sku":"DMS015","cat":"DMS","sold":12,"rev":21001},{"name":"Nevinost i plemenitost","sku":"DMS006","cat":"DMS","sold":11,"rev":19668},{"name":"Belo kuce","sku":"DMS024","cat":"DMS","sold":10,"rev":18667},{"name":"Jazavicar u setnji","sku":"DMS026","cat":"DMS","sold":10,"rev":17001},{"name":"Snaucer (pop-art)","sku":"DMS027","cat":"DMS","sold":10,"rev":18942},{"name":"Pogled pop-arta","sku":"DMS002","cat":"DMS","sold":9,"rev":14668},{"name":"Iz cistog srca","sku":"DMS007","cat":"DMS","sold":9,"rev":16700},{"name":"Beli vuk","sku":"DMS030","cat":"DMS","sold":8,"rev":14667},{"name":"Budjenje duse","sku":"DMS005","cat":"DMS","sold":7,"rev":11001},{"name":"Zajedno zauvek","sku":"DMS016","cat":"DMS","sold":7,"rev":10668},{"name":"Moderna","sku":"DMS022","cat":"DMS","sold":7,"rev":12667},{"name":"Macka i duga","sku":"DMS028","cat":"DMS","sold":7,"rev":12667},{"name":"Macor Van Goga","sku":"DMS040","cat":"DMS","sold":7,"rev":11667},{"name":"Slatko mace","sku":"DMS001","cat":"DMS","sold":6,"rev":9001},{"name":"Risko","sku":"DMS004","cat":"DMS","sold":6,"rev":9001},{"name":"Donosi srecu","sku":"DMS021","cat":"DMS","sold":6,"rev":10333},{"name":"Leptir Monarh","sku":"DMS025","cat":"DMS","sold":6,"rev":11000},{"name":"Anime devojcica","sku":"DMS038","cat":"DMS","sold":6,"rev":10000},{"name":"Veseli pingvini","sku":"DMS047","cat":"DMS","sold":4,"rev":6667},{"name":"Crvena ruza","sku":"DMS044","cat":"DMS","sold":4,"rev":6667},{"name":"Snazan i nevin","sku":"DMS011","cat":"DMS","sold":3,"rev":5333},{"name":"Prolecni Pariz","sku":"DML005","cat":"DML","sold":7,"rev":24233},{"name":"Fudzi planina","sku":"DML006","cat":"DML","sold":7,"rev":24333},{"name":"Beograd","sku":"DML021","cat":"DML","sold":7,"rev":26800},{"name":"Portofino","sku":"DML012","cat":"DML","sold":6,"rev":18067},{"name":"Tri lepe","sku":"DML014","cat":"DML","sold":6,"rev":23133},{"name":"Ostrog","sku":"DML022","cat":"DML","sold":6,"rev":19468},{"name":"Prolece je stiglo","sku":"DML032","cat":"DML","sold":5,"rev":17233},{"name":"Kralj i kraljica","sku":"DML009","cat":"DML","sold":4,"rev":10668},{"name":"Pod sarenim oblacima","sku":"DML016","cat":"DML","sold":4,"rev":14147},{"name":"Na Crvenom trgu","sku":"DML026","cat":"DML","sold":4,"rev":15400},{"name":"Ruzica (Kalemegdan)","sku":"DML042","cat":"DML","sold":4,"rev":13667},{"name":"Tokio - pagoda","sku":"DML002","cat":"DML","sold":3,"rev":11400},{"name":"Santorini dml","sku":"DML004","cat":"DML","sold":3,"rev":11733},{"name":"Ljubav zauvek","sku":"DML011","cat":"DML","sold":3,"rev":11000},{"name":"Bela Venecija","sku":"DML015","cat":"DML","sold":3,"rev":12467},{"name":"Cvetni sni","sku":"DML019","cat":"DML","sold":3,"rev":11000},{"name":"Boje Londona","sku":"DML030","cat":"DML","sold":3,"rev":11000},{"name":"Beli skakac","sku":"DML013","cat":"DML","sold":2,"rev":6667},{"name":"Susret u sumi","sku":"DML031","cat":"DML","sold":2,"rev":8067},{"name":"Nocna sakura dml","sku":"DML041","cat":"DML","sold":3,"rev":10000},{"name":"Ruzica Kalemegdan dml","sku":"DML042d","cat":"DML","sold":4,"rev":13667}]
+    }
+  },
+  delta: {
+    SK: {
+      summary: { SKS:{sold:255,revenue:336658,items:44}, SKM:{sold:192,revenue:429256,items:52}, SKL:{sold:137,revenue:424088,items:47} },
+      items: [{"name":"Budjenje duse","sku":"SKS014","cat":"SKS","sold":13,"rev":18250},{"name":"Pogled pop-arta","sku":"SKS006","cat":"SKS","sold":11,"rev":14314},{"name":"Zenska neznost","sku":"SKS007","cat":"SKS","sold":11,"rev":16500},{"name":"Najpoznatiji pogled","sku":"SKS032","cat":"SKS","sold":11,"rev":13252},{"name":"Zena sunce","sku":"SKS034","cat":"SKS","sold":10,"rev":11751},{"name":"Osvajanje Everesta","sku":"SKS005","cat":"SKS","sold":9,"rev":13500},{"name":"Snazan i nevin","sku":"SKS017","cat":"SKS","sold":9,"rev":13000},{"name":"Sin kralja","sku":"SKS030","cat":"SKS","sold":9,"rev":10251},{"name":"Macka i duga","sku":"SKS003","cat":"SKS","sold":8,"rev":9002},{"name":"Crna orhideja","sku":"SKS008","cat":"SKS","sold":8,"rev":10251},{"name":"Beli pas","sku":"SKS015","cat":"SKS","sold":8,"rev":11525},{"name":"Petao zvani radost","sku":"SKS021","cat":"SKS","sold":8,"rev":10251},{"name":"Nevinost i plemenitost","sku":"SKS022","cat":"SKS","sold":8,"rev":10251},{"name":"Balkanska lepota","sku":"—","cat":"SKS","sold":8,"rev":10501},{"name":"Princeza","sku":"—","cat":"SKS","sold":8,"rev":10501},{"name":"Vuk na livadi","sku":"SKS009","cat":"SKS","sold":7,"rev":9001},{"name":"Jazavicar u setnji","sku":"SKS013","cat":"SKS","sold":7,"rev":10275},{"name":"Snaucer (pop-art)","sku":"SKS026","cat":"SKS","sold":7,"rev":10500},{"name":"Masta o moru","sku":"SKS029","cat":"SKS","sold":7,"rev":7251},{"name":"Golupcici","sku":"SKS031","cat":"SKS","sold":7,"rev":10500},{"name":"Macka i hortenzija","sku":"SKS004","cat":"SKS","sold":6,"rev":6002},{"name":"Bogatstvo i prosperitet","sku":"SKS019","cat":"SKS","sold":6,"rev":8750},{"name":"Nikola Tesla pop-art","sku":"SKS028","cat":"SKS","sold":6,"rev":7001},{"name":"Sareni jork","sku":"SKS012","cat":"SKS","sold":5,"rev":7250},{"name":"Iz cistog srca","sku":"SKS024","cat":"SKS","sold":5,"rev":7250},{"name":"Visoki momak","sku":"SKS033","cat":"SKS","sold":5,"rev":6001},{"name":"Devojcica u stilu anime","sku":"SKS042","cat":"SKS","sold":4,"rev":5000},{"name":"Cvet gejse","sku":"SKS036","cat":"SKS","sold":3,"rev":3750},{"name":"Paun u bojama duge","sku":"SKS039","cat":"SKS","sold":3,"rev":3750},{"name":"Put kuci","sku":"SKS035","cat":"SKS","sold":2,"rev":3000},{"name":"Pozdrav sa Santorinija","sku":"SKS040","cat":"SKS","sold":2,"rev":2500},{"name":"Pobednik","sku":"SKS038","cat":"SKS","sold":1,"rev":1250},{"name":"Radoznala zaba","sku":"SKS046","cat":"SKS","sold":1,"rev":1250},{"name":"Slatka borovnica","sku":"SKS041","cat":"SKS","sold":0,"rev":0},{"name":"Raznobojnost","sku":"SKM027","cat":"SKM","sold":11,"rev":22500},{"name":"Gracioznost","sku":"SKM014","cat":"SKM","sold":10,"rev":22125},{"name":"Lepotica u lavandi","sku":"SKM008","cat":"SKM","sold":9,"rev":22000},{"name":"Macka u cvecu","sku":"SKM021","cat":"SKM","sold":9,"rev":17501},{"name":"Na plazi","sku":"SKM022","cat":"SKM","sold":9,"rev":21667},{"name":"Hram Svetog Save","sku":"SKM007","cat":"SKM","sold":8,"rev":20000},{"name":"Dorucak u Parizu","sku":"SKM002","cat":"SKM","sold":7,"rev":14584},{"name":"U zalazak","sku":"SKM003","cat":"SKM","sold":7,"rev":15001},{"name":"Beli Andjeo","sku":"SKM023","cat":"SKM","sold":7,"rev":17083},{"name":"Nocna sakura","sku":"SKM028","cat":"SKM","sold":7,"rev":17500},{"name":"U cvatu","sku":"SKM034","cat":"SKM","sold":7,"rev":16354},{"name":"Magicni mesec","sku":"SKM010","cat":"SKM","sold":6,"rev":14167},{"name":"Legenda br. 1","sku":"SKM035","cat":"SKM","sold":6,"rev":10001},{"name":"Izvan sela","sku":"SKM001","cat":"SKM","sold":5,"rev":12500},{"name":"Oci u oci","sku":"SKM015","cat":"SKM","sold":5,"rev":11167},{"name":"Osvajac visina","sku":"SKM017","cat":"SKM","sold":5,"rev":11583},{"name":"Magnolija","sku":"SKM024","cat":"SKM","sold":5,"rev":12083},{"name":"Ponovo na moru","sku":"SKM026","cat":"SKM","sold":5,"rev":12083},{"name":"Na poljani","sku":"SKM006","cat":"SKM","sold":4,"rev":9167},{"name":"Brate!","sku":"SKM016","cat":"SKM","sold":4,"rev":9583},{"name":"Sareno drvece","sku":"SKM018","cat":"SKM","sold":4,"rev":9583},{"name":"Kanagava","sku":"SKM029","cat":"SKM","sold":4,"rev":9208},{"name":"Beograd u stilu pop-art","sku":"SKM046","cat":"SKM","sold":2,"rev":4167},{"name":"Pariz u prolecu","sku":"SKL002","cat":"SKL","sold":12,"rev":39083},{"name":"Venecija","sku":"—","cat":"SKL","sold":11,"rev":33251},{"name":"Grad na moru","sku":"SKL011","cat":"SKL","sold":9,"rev":28000},{"name":"Beograd","sku":"SKL006","cat":"SKL","sold":8,"rev":23918},{"name":"Prolecni zov","sku":"SKL027","cat":"SKL","sold":7,"rev":20533},{"name":"Beg na more","sku":"SKL023","cat":"SKL","sold":6,"rev":21000},{"name":"Orijentalna dolina","sku":"—","cat":"SKL","sold":6,"rev":19250},{"name":"Devojka i konj","sku":"SKL004","cat":"SKL","sold":5,"rev":16333},{"name":"Ples pod mesecinom","sku":"SKL017","cat":"SKL","sold":5,"rev":16917},{"name":"Veranda","sku":"SKL003","cat":"SKL","sold":4,"rev":14000},{"name":"Dragon","sku":"SKL005","cat":"SKL","sold":4,"rev":12833},{"name":"Kleopatra","sku":"SKL014","cat":"SKL","sold":4,"rev":11667},{"name":"Reka","sku":"SKL024","cat":"SKL","sold":4,"rev":10500},{"name":"Lov","sku":"SKL028","cat":"SKL","sold":4,"rev":12367},{"name":"Zvezdana noc (Van Gog)","sku":"SKL029","cat":"SKL","sold":4,"rev":14000},{"name":"Pupurni mir","sku":"SKL007","cat":"SKL","sold":3,"rev":9975},{"name":"Pastorala","sku":"SKL020","cat":"SKL","sold":3,"rev":9917},{"name":"Kosovski bozuri","sku":"SKL031","cat":"SKL","sold":3,"rev":9567},{"name":"Moj dom","sku":"—","cat":"SKL","sold":3,"rev":10500},{"name":"Dzoker","sku":"SKL008","cat":"SKL","sold":2,"rev":3501},{"name":"Vatrica","sku":"SKL010","cat":"SKL","sold":2,"rev":6475},{"name":"Srpska lepota","sku":"SKL001","cat":"SKL","sold":1,"rev":3500},{"name":"Tara - Banjska Stena","sku":"SKL036","cat":"SKL","sold":1,"rev":2917},{"name":"Dvorac Nojsvanstajn","sku":"SKL040","cat":"SKL","sold":1,"rev":2917}]
+    },
+    DM: {
+      summary: { DMS:{sold:270,revenue:482899,items:41}, DMM:{sold:193,revenue:505157,items:37}, DML:{sold:144,revenue:532552,items:46} },
+      items: [{"name":"Zora na Fudziju","sku":"DMS034","cat":"DMS","sold":16,"rev":27334},{"name":"Gost noci","sku":"DMS009","cat":"DMS","sold":15,"rev":23369},{"name":"Masta o moru","sku":"DMS029","cat":"DMS","sold":14,"rev":26000},{"name":"Budjenje duse","sku":"DMS005","cat":"DMS","sold":11,"rev":19668},{"name":"Risko","sku":"DMS004","cat":"DMS","sold":10,"rev":18001},{"name":"Moderna","sku":"DMS022","cat":"DMS","sold":10,"rev":19667},{"name":"Leptir Monarh","sku":"DMS025","cat":"DMS","sold":10,"rev":18001},{"name":"Macka i duga","sku":"DMS028","cat":"DMS","sold":10,"rev":17701},{"name":"Beli vuk","sku":"DMS030","cat":"DMS","sold":10,"rev":19667},{"name":"Prolece na selu","sku":"—","cat":"DMS","sold":10,"rev":20000},{"name":"Slatko mace","sku":"DMS001","cat":"DMS","sold":9,"rev":17667},{"name":"Bubamara","sku":"DMS043","cat":"DMS","sold":9,"rev":15000},{"name":"Pogled pop-arta","sku":"DMS002","cat":"DMS","sold":8,"rev":14001},{"name":"Zajedno zauvek","sku":"DMS016","cat":"DMS","sold":8,"rev":13368},{"name":"Belo kuce","sku":"—","cat":"DMS","sold":8,"rev":14001},{"name":"Princeza dms","sku":"—","cat":"DMS","sold":8,"rev":15700},{"name":"Zelenooka panda","sku":"—","cat":"DMS","sold":8,"rev":14001},{"name":"Donosi srecu","sku":"DMS021","cat":"DMS","sold":7,"rev":10002},{"name":"Jazavicar u setnji","sku":"DMS026","cat":"DMS","sold":7,"rev":14000},{"name":"Miki","sku":"—","cat":"DMS","sold":7,"rev":14000},{"name":"Iz cistog srca","sku":"DMS007","cat":"DMS","sold":6,"rev":11667},{"name":"Cestitamo!","sku":"DMS023","cat":"DMS","sold":6,"rev":12000},{"name":"Snaucer (pop-art)","sku":"DMS027","cat":"DMS","sold":6,"rev":10001},{"name":"Paun u bojama duge","sku":"DMS039","cat":"DMS","sold":5,"rev":8333},{"name":"Pogled zmaja","sku":"DMS050","cat":"DMS","sold":4,"rev":6417},{"name":"Veseli pingvini","sku":"DMS047","cat":"DMS","sold":3,"rev":5000},{"name":"Anime devojcica","sku":"DMS038","cat":"DMS","sold":3,"rev":5000},{"name":"Crvena ruza","sku":"DMS044","cat":"DMS","sold":3,"rev":5000},{"name":"Sveta Petka","sku":"DMM006","cat":"DMM","sold":12,"rev":32900},{"name":"Beli Andjeo","sku":"DMM005","cat":"DMM","sold":11,"rev":25002},{"name":"Sareno drvece","sku":"DMM029","cat":"DMM","sold":11,"rev":30050},{"name":"Mama i zdrebe","sku":"—","cat":"DMM","sold":11,"rev":32400},{"name":"Rakun i sukulenti","sku":"DMM028","cat":"DMM","sold":10,"rev":22351},{"name":"Sveti Nikola cudotvorac","sku":"DMM001","cat":"DMM","sold":9,"rev":23400},{"name":"Bogorodica Decanska","sku":"DMM002","cat":"DMM","sold":9,"rev":24900},{"name":"Pun mesec","sku":"DMM010","cat":"DMM","sold":9,"rev":23000},{"name":"Brate!","sku":"DMM021","cat":"DMM","sold":9,"rev":18000},{"name":"Udvoje","sku":"DMM022","cat":"DMM","sold":9,"rev":27000},{"name":"Lepotica u lavandi","sku":"DMM008","cat":"DMM","sold":8,"rev":20400},{"name":"Oci u oci","sku":"DMM017","cat":"DMM","sold":8,"rev":21001},{"name":"Isus Pantokrator","sku":"DMM004","cat":"DMM","sold":7,"rev":19450},{"name":"Vece na Dunavu","sku":"DMM026","cat":"DMM","sold":7,"rev":16801},{"name":"Macka (pop-art)","sku":"—","cat":"DMM","sold":7,"rev":21000},{"name":"Vaza sa irisima (Van Gog)","sku":"DMM011","cat":"DMM","sold":6,"rev":14401},{"name":"Na reci","sku":"DMM016","cat":"DMM","sold":6,"rev":16550},{"name":"Sveti Georgije","sku":"DMM007","cat":"DMM","sold":5,"rev":15000},{"name":"Izvan sela","sku":"DMM015","cat":"DMM","sold":5,"rev":14550},{"name":"Prolecni Pariz","sku":"DML005","cat":"DML","sold":11,"rev":41868},{"name":"Boje Londona","sku":"DML030","cat":"DML","sold":9,"rev":37067},{"name":"Tri lepe","sku":"DML014","cat":"DML","sold":7,"rev":27600},{"name":"Rascvetani Altaj","sku":"DML017","cat":"DML","sold":6,"rev":20201},{"name":"Beograd","sku":"DML021","cat":"DML","sold":6,"rev":18001},{"name":"Zlatne ribice","sku":"DML033","cat":"DML","sold":6,"rev":24267},{"name":"Ponosni orao","sku":"DML034","cat":"DML","sold":6,"rev":17747},{"name":"Ljubav zauvek","sku":"DML011","cat":"DML","sold":5,"rev":21267},{"name":"Portofino","sku":"DML012","cat":"DML","sold":5,"rev":22000},{"name":"Cvetni sni","sku":"DML019","cat":"DML","sold":5,"rev":20933},{"name":"Susret u sumi","sku":"DML031","cat":"DML","sold":5,"rev":14401},{"name":"Ruzica (Kalemegdan)","sku":"DML042","cat":"DML","sold":5,"rev":17000},{"name":"Istocni pejzaz","sku":"—","cat":"DML","sold":5,"rev":20680},{"name":"Ostrog","sku":"—","cat":"DML","sold":5,"rev":19800},{"name":"Kosovski bozuri","sku":"DML007","cat":"DML","sold":3,"rev":12133},{"name":"Rozi buket","sku":"DML024","cat":"DML","sold":3,"rev":13200},{"name":"Zlatni feniks","sku":"DML039","cat":"DML","sold":3,"rev":10000},{"name":"Pod sarenim oblacima","sku":"DML016","cat":"DML","sold":3,"rev":11000}]
+    }
+  },
+  beo: {
+    SK: {
+      summary: { SKS:{sold:157,revenue:234975,items:43}, SKM:{sold:157,revenue:388625,items:48}, SKL:{sold:116,revenue:380278,items:48} },
+      items: [{"name":"Nocna sakura","sku":"SKM028","cat":"SKM","sold":12,"rev":29500},{"name":"Zelenooka panda","sku":"SKS016","cat":"SKS","sold":9,"rev":13500},{"name":"Bogatstvo i prosperitet","sku":"SKS019","cat":"SKS","sold":8,"rev":12000},{"name":"Put kuci","sku":"SKS035","cat":"SKS","sold":8,"rev":12000},{"name":"Macor Van Goga","sku":"SKS047","cat":"SKS","sold":8,"rev":12000},{"name":"Macka i hortenzija","sku":"SKS004","cat":"SKS","sold":7,"rev":10500},{"name":"Snaucer (pop-art)","sku":"SKS026","cat":"SKS","sold":7,"rev":10500},{"name":"Rakun u cvecu","sku":"SKM025","cat":"SKM","sold":6,"rev":15000},{"name":"U cvatu","sku":"SKM034","cat":"SKM","sold":6,"rev":14500},{"name":"Jazavicar u setnji","sku":"SKS013","cat":"SKS","sold":6,"rev":9000},{"name":"Nikola Tesla pop-art","sku":"SKS028","cat":"SKS","sold":6,"rev":9000},{"name":"Osvajanje Everesta","sku":"SKS005","cat":"SKS","sold":5,"rev":7500},{"name":"Crna orhideja","sku":"SKS008","cat":"SKS","sold":5,"rev":7500},{"name":"Na bazenu","sku":"SKS011","cat":"SKS","sold":5,"rev":7500},{"name":"Princeza","sku":"SKS023","cat":"SKS","sold":5,"rev":7500},{"name":"Iz cistog srca","sku":"SKS024","cat":"SKS","sold":5,"rev":7500},{"name":"Zena sunce","sku":"SKS034","cat":"SKS","sold":5,"rev":7500},{"name":"Dorucak u Parizu","sku":"SKM002","cat":"SKM","sold":5,"rev":12500},{"name":"Hram Svetog Save","sku":"SKM007","cat":"SKM","sold":5,"rev":12500},{"name":"Susret na reci","sku":"SKM009","cat":"SKM","sold":5,"rev":12125},{"name":"Magicni mesec","sku":"SKM010","cat":"SKM","sold":5,"rev":12500},{"name":"Oci u oci","sku":"SKM015","cat":"SKM","sold":5,"rev":12500},{"name":"Sareno drvece","sku":"SKM018","cat":"SKM","sold":5,"rev":12500},{"name":"Na plazi","sku":"SKM022","cat":"SKM","sold":5,"rev":12500},{"name":"Selo","sku":"SKM030","cat":"SKM","sold":5,"rev":12500},{"name":"Legenda br. 1","sku":"SKM035","cat":"SKM","sold":5,"rev":12500},{"name":"Grad na moru","sku":"SKL011","cat":"SKL","sold":7,"rev":21001},{"name":"Dzoker","sku":"SKL008","cat":"SKL","sold":6,"rev":21000},{"name":"Zvezdana noc (Van Gog)","sku":"SKL029","cat":"SKL","sold":6,"rev":18900},{"name":"Veranda","sku":"SKL003","cat":"SKL","sold":5,"rev":17500},{"name":"Devojka i konj","sku":"SKL004","cat":"SKL","sold":5,"rev":16975},{"name":"Beograd","sku":"SKL006","cat":"SKL","sold":5,"rev":17500},{"name":"Poljubac (Gustav Klimt)","sku":"SKL012","cat":"SKL","sold":5,"rev":17500},{"name":"Usamljeni zaliv","sku":"SKL038","cat":"SKL","sold":5,"rev":17500},{"name":"Orijentalna dolina","sku":"SKL009","cat":"SKL","sold":4,"rev":13300},{"name":"Kleopatra","sku":"SKL014","cat":"SKL","sold":4,"rev":14000},{"name":"Trg Tajms","sku":"SKL021","cat":"SKL","sold":4,"rev":14000},{"name":"Beg na more","sku":"SKL023","cat":"SKL","sold":4,"rev":12250},{"name":"Pop-art kafa","sku":"SKL030","cat":"SKL","sold":4,"rev":7701},{"name":"Kosovski bozuri","sku":"SKL031","cat":"SKL","sold":4,"rev":12950},{"name":"Ruzica (Kalemegdan)","sku":"SKL034","cat":"SKL","sold":4,"rev":10501},{"name":"Pariz u prolecu","sku":"SKL002","cat":"SKL","sold":3,"rev":10500},{"name":"Lov","sku":"SKL028","cat":"SKL","sold":3,"rev":10500},{"name":"Moj dom","sku":"SKL033","cat":"SKL","sold":3,"rev":10500},{"name":"Pupurni mir","sku":"SKL007","cat":"SKL","sold":2,"rev":7000},{"name":"Buket","sku":"SKL016","cat":"SKL","sold":2,"rev":5250},{"name":"Pastorala","sku":"SKL020","cat":"SKL","sold":2,"rev":7000},{"name":"Reka","sku":"SKL024","cat":"SKL","sold":2,"rev":7000},{"name":"Pogled pop-arta","sku":"SKS006","cat":"SKS","sold":4,"rev":6000},{"name":"Vuk na livadi","sku":"SKS009","cat":"SKS","sold":4,"rev":6000},{"name":"Macka i duga","sku":"SKS003","cat":"SKS","sold":3,"rev":4200},{"name":"Beli pas","sku":"SKS015","cat":"SKS","sold":3,"rev":4275},{"name":"Petao zvani radost","sku":"SKS021","cat":"SKS","sold":3,"rev":4500},{"name":"Nevinost i plemenitost","sku":"SKS022","cat":"SKS","sold":3,"rev":4500},{"name":"Sin kralja","sku":"SKS030","cat":"SKS","sold":3,"rev":4500},{"name":"Zenska neznost","sku":"SKS007","cat":"SKS","sold":2,"rev":3000},{"name":"Budjenje duse","sku":"SKS014","cat":"SKS","sold":2,"rev":3000},{"name":"Leptir Monarh","sku":"SKS020","cat":"SKS","sold":2,"rev":3000},{"name":"Izvan sela","sku":"SKM001","cat":"SKM","sold":4,"rev":9500},{"name":"Vaza sa irisima (Van Gog)","sku":"SKM005","cat":"SKM","sold":4,"rev":9000},{"name":"Lepotica u lavandi","sku":"SKM008","cat":"SKM","sold":4,"rev":10000},{"name":"Gracioznost","sku":"SKM014","cat":"SKM","sold":4,"rev":10000},{"name":"Macka u cvecu","sku":"SKM021","cat":"SKM","sold":4,"rev":10000},{"name":"Beli Andjeo","sku":"SKM023","cat":"SKM","sold":4,"rev":10000},{"name":"Ponovo na moru","sku":"SKM026","cat":"SKM","sold":4,"rev":10000},{"name":"Raznobojnost","sku":"SKM027","cat":"SKM","sold":4,"rev":10000},{"name":"Idila","sku":"SKM033","cat":"SKM","sold":4,"rev":10000},{"name":"Crvena jedra i ajsberg","sku":"SKM036","cat":"SKM","sold":4,"rev":10000},{"name":"Slikareva macka","sku":"SKM045","cat":"SKM","sold":4,"rev":10000}]
+    },
+    DM: {
+      summary: { DMS:{sold:157,revenue:312400,items:35}, DMM:{sold:132,revenue:392550,items:36}, DML:{sold:79,revenue:306884,items:44} },
+      items: [{"name":"Cestitamo!","sku":"DMS023","cat":"DMS","sold":10,"rev":20000},{"name":"Gost noci","sku":"DMS009","cat":"DMS","sold":8,"rev":16000},{"name":"Zelenooka panda","sku":"DMS015","cat":"DMS","sold":8,"rev":16000},{"name":"Belo jedro","sku":"DMS018","cat":"DMS","sold":8,"rev":16000},{"name":"Masta o moru","sku":"DMS029","cat":"DMS","sold":8,"rev":16000},{"name":"Macor Van Goga","sku":"DMS040","cat":"DMS","sold":8,"rev":16000},{"name":"Donosi srecu","sku":"DMS021","cat":"DMS","sold":7,"rev":14000},{"name":"Anime devojcica","sku":"DMS038","cat":"DMS","sold":7,"rev":14000},{"name":"Slatko mace","sku":"DMS001","cat":"DMS","sold":6,"rev":12000},{"name":"Iz cistog srca","sku":"DMS007","cat":"DMS","sold":6,"rev":12000},{"name":"Snazan i nevin","sku":"DMS011","cat":"DMS","sold":6,"rev":12000},{"name":"Zajedno zauvek","sku":"DMS016","cat":"DMS","sold":6,"rev":12000},{"name":"Mali cilim","sku":"DMS033","cat":"DMS","sold":6,"rev":12000},{"name":"Hrabri lavic","sku":"DMS010","cat":"DMS","sold":5,"rev":9000},{"name":"Snaucer (pop-art)","sku":"DMS027","cat":"DMS","sold":5,"rev":10000},{"name":"Risko","sku":"DMS004","cat":"DMS","sold":4,"rev":8000},{"name":"Moderna","sku":"DMS022","cat":"DMS","sold":4,"rev":8000},{"name":"Beli vuk","sku":"DMS030","cat":"DMS","sold":4,"rev":8000},{"name":"Prolece na selu","sku":"DMS031","cat":"DMS","sold":4,"rev":8000},{"name":"Paun u bojama duge","sku":"DMS039","cat":"DMS","sold":4,"rev":7700},{"name":"Radoznala zaba","sku":"DMS041","cat":"DMS","sold":4,"rev":8000},{"name":"Pogled pop-arta","sku":"DMS002","cat":"DMS","sold":3,"rev":5700},{"name":"Budjenje duse","sku":"DMS005","cat":"DMS","sold":3,"rev":6000},{"name":"Belo kuce","sku":"DMS024","cat":"DMS","sold":3,"rev":6000},{"name":"Jazavicar u setnji","sku":"DMS026","cat":"DMS","sold":3,"rev":6000},{"name":"Pun mesec","sku":"DMM010","cat":"DMM","sold":9,"rev":27000},{"name":"Sveta Petka","sku":"DMM006","cat":"DMM","sold":8,"rev":24000},{"name":"Vaza sa irisima (Van Gog)","sku":"DMM011","cat":"DMM","sold":7,"rev":21000},{"name":"Isus Pantokrator","sku":"DMM004","cat":"DMM","sold":6,"rev":18000},{"name":"Vuk zastitnik","sku":"DMM009","cat":"DMM","sold":6,"rev":18000},{"name":"Izvan sela","sku":"DMM015","cat":"DMM","sold":6,"rev":16500},{"name":"Bozicna zvezda","sku":"DMM024","cat":"DMM","sold":6,"rev":18000},{"name":"Trojstvo (Andrej Rubljov)","sku":"DMM030","cat":"DMM","sold":6,"rev":18000},{"name":"Beli Andjeo","sku":"DMM005","cat":"DMM","sold":5,"rev":15000},{"name":"Hajmo u Italiju","sku":"DMM037","cat":"DMM","sold":5,"rev":15000},{"name":"Sveti Nikola cudotvorac","sku":"DMM001","cat":"DMM","sold":4,"rev":12000},{"name":"Sveti Sava","sku":"DMM003","cat":"DMM","sold":4,"rev":12000},{"name":"Sveti Georgije","sku":"DMM007","cat":"DMM","sold":4,"rev":12000},{"name":"Lepotica u lavandi","sku":"DMM008","cat":"DMM","sold":4,"rev":12000},{"name":"Magnolija","sku":"DMM012","cat":"DMM","sold":4,"rev":12000},{"name":"Na reci","sku":"DMM016","cat":"DMM","sold":4,"rev":12000},{"name":"Korgi (pop-art)","sku":"DMM020","cat":"DMM","sold":4,"rev":11550},{"name":"Udvoje","sku":"DMM022","cat":"DMM","sold":4,"rev":12000},{"name":"Mama i zdrebe","sku":"DMM025","cat":"DMM","sold":4,"rev":10950},{"name":"Slikareva macka","sku":"DMM034","cat":"DMM","sold":4,"rev":12000},{"name":"Lago di Brajes","sku":"DMM047","cat":"DMM","sold":4,"rev":12000},{"name":"Beograd","sku":"DML021","cat":"DML","sold":6,"rev":26000},{"name":"Prolecni Pariz","sku":"DML005","cat":"DML","sold":5,"rev":22000},{"name":"Tokio - pagoda","sku":"DML002","cat":"DML","sold":4,"rev":16280},{"name":"Ljubav zauvek","sku":"DML011","cat":"DML","sold":4,"rev":15000},{"name":"Prolece je stiglo","sku":"DML032","cat":"DML","sold":4,"rev":16200},{"name":"Fudzi planina","sku":"DML006","cat":"DML","sold":3,"rev":12800},{"name":"Kralj i kraljica","sku":"DML009","cat":"DML","sold":3,"rev":13200},{"name":"Tri lepe","sku":"DML014","cat":"DML","sold":3,"rev":10600},{"name":"Pobednik zmajeva","sku":"DML018","cat":"DML","sold":3,"rev":12800},{"name":"Ponosni orao","sku":"DML034","cat":"DML","sold":3,"rev":12400},{"name":"Detinjstvo na moru","sku":"DML035","cat":"DML","sold":3,"rev":13200},{"name":"Zmaj","sku":"DML003","cat":"DML","sold":2,"rev":8800},{"name":"Cvetni sni","sku":"DML019","cat":"DML","sold":2,"rev":8800},{"name":"Boje Londona","sku":"DML030","cat":"DML","sold":2,"rev":8800},{"name":"Ruzica (Kalemegdan)","sku":"DML042","cat":"DML","sold":2,"rev":8000}]
+    }
+  }
+};
+
+// ─── COLORS ─────────────────────────────────────────────────────────────────
+const CAT_COLORS = {
+  SKS: {c:'#4a9eff', bg:'rgba(74,158,255,0.12)'},
+  SKM: {c:'#a78bfa', bg:'rgba(167,139,250,0.12)'},
+  SKL: {c:'#34d399', bg:'rgba(52,211,153,0.12)'},
+  DMS: {c:'#fbbf24', bg:'rgba(251,191,36,0.12)'},
+  DMM: {c:'#f87171', bg:'rgba(248,113,113,0.12)'},
+  DML: {c:'#f472b6', bg:'rgba(244,114,182,0.12)'},
+};
+const STORE_COLORS = { ushce:'#4a9eff', delta:'#fbbf24', beo:'#f472b6' };
+const SK_CATS = ['SKS','SKM','SKL'];
+const DM_CATS = ['DMS','DMM','DML'];
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let currentStore = 'ushce';
+let currentSeries = { ushce:'SK', delta:'SK', beo:'SK' };
+let currentCat = { ushce:{SK:'ALL',DM:'ALL'}, delta:{SK:'ALL',DM:'ALL'}, beo:{SK:'ALL',DM:'ALL'} };
+let charts = {};
+let searchVal = { ushce:{SK:'',DM:''}, delta:{SK:'',DM:''}, beo:{SK:'',DM:''} };
+
+// ─── NAVIGATION ─────────────────────────────────────────────────────────────
+function setStore(store) {
+  currentStore = store;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.store-${store}`).classList.add('active');
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(`view-${store}`).classList.add('active');
+  if (store !== 'compare') renderStoreView(store);
+  else renderCompare();
+}
+
+function setSeries(store, series, btn) {
+  currentSeries[store] = series;
+  btn.closest('.series-toggle').querySelectorAll('.series-btn').forEach(b => {
+    b.className = 'series-btn';
+  });
+  btn.className = `series-btn active-${series.toLowerCase()}`;
+  renderStoreView(store);
+}
+
+// ─── RENDER STORE VIEW ───────────────────────────────────────────────────────
+function renderStoreView(store) {
+  const series = currentSeries[store];
+  const d = DATA[store][series];
+  const cats = series === 'SK' ? SK_CATS : DM_CATS;
+  const storeColor = STORE_COLORS[store];
+  const activeCat = currentCat[store][series];
+
+  // Destroy old charts
+  Object.keys(charts).forEach(k => { if(k.startsWith(store+series)) { charts[k].destroy(); delete charts[k]; }});
+
+  const totalItems = cats.reduce((a,c) => a + (d.summary[c]?.items||0), 0);
+  const totalSold = cats.reduce((a,c) => a + (d.summary[c]?.sold||0), 0);
+  const totalRev = cats.reduce((a,c) => a + (d.summary[c]?.revenue||0), 0);
+  const avg = totalItems ? (totalSold/totalItems).toFixed(1) : '0';
+
+  const storeName = {ushce:'УШЧЕ',delta:'Delta',beo:'BEO'}[store];
+
+  const html = `
+    <div class="metrics">
+      <div class="metric-card">
+        <div class="metric-label">Товаров (${series})</div>
+        <div class="metric-value">${totalItems}</div>
+        <div class="metric-sub">${cats.join(' + ')}</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Продано (шт.)</div>
+        <div class="metric-value">${totalSold.toLocaleString('ru-RU')}</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Выручка (RSD)</div>
+        <div class="metric-value">${Math.round(totalRev/1000)}k</div>
+        <div class="metric-sub">${totalRev.toLocaleString('ru-RU')} RSD</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Среднее на товар</div>
+        <div class="metric-value">${avg}</div>
+        <div class="metric-sub">шт. продано</div>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="card-title">Продажи по категории</div>
+        <div class="legend">${cats.map(c=>`<span><span class="leg-dot" style="background:${CAT_COLORS[c].c}"></span>${c} — ${(d.summary[c]?.sold||0)}</span>`).join('')}</div>
+        <div style="position:relative;height:180px"><canvas id="${store}${series}sold"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="card-title">Выручка по категории (000 RSD)</div>
+        <div class="legend">${cats.map(c=>`<span><span class="leg-dot" style="background:${CAT_COLORS[c].c}"></span>${c} — ${Math.round((d.summary[c]?.revenue||0)/1000)}k</span>`).join('')}</div>
+        <div style="position:relative;height:180px"><canvas id="${store}${series}rev"></canvas></div>
+      </div>
+    </div>
+
+    <div class="chart-card" style="margin-bottom:16px">
+      <div class="card-title">Топ 10 — ${series} серия</div>
+      <div style="position:relative;height:400px"><canvas id="${store}${series}top"></canvas></div>
+    </div>
+
+    <div class="table-card">
+      <div class="card-title">Все товары ${series} серии — ${storeName}</div>
+      <div class="table-controls">
+        <div class="cat-tabs">
+          <button class="cat-btn ${activeCat==='ALL'?'active':''}" style="${activeCat==='ALL'?`background:rgba(255,255,255,0.06);color:#ccc;border-color:#444`:''};" onclick="setCat('${store}','${series}','ALL')">Все</button>
+          ${cats.map(c=>`<button class="cat-btn ${activeCat===c?'active':''}" style="${activeCat===c?`background:${CAT_COLORS[c].bg};color:${CAT_COLORS[c].c};border-color:${CAT_COLORS[c].c}40`:''}" onclick="setCat('${store}','${series}','${c}')">${c}</button>`).join('')}
+        </div>
+        <input class="search-box" type="text" placeholder="Поиск по названию или артикулу..." value="${searchVal[store][series]}" oninput="setSearch('${store}','${series}',this.value)">
+      </div>
+      <div style="overflow-x:auto">
+        <table class="tbl">
+          <colgroup><col style="width:32px"><col><col style="width:95px"><col style="width:65px"><col style="width:105px"><col style="width:90px"></colgroup>
+          <thead><tr><th>#</th><th>Название</th><th>Артикул</th><th style="text-align:right">Прод.</th><th style="text-align:right">Выручка</th><th>График</th></tr></thead>
+          <tbody id="${store}${series}tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  document.getElementById(`${store}-content`).innerHTML = html;
+
+  // Build charts
+  setTimeout(() => {
+    const soldVals = cats.map(c => d.summary[c]?.sold||0);
+    const revVals = cats.map(c => Math.round((d.summary[c]?.revenue||0)/1000));
+    const bgColors = cats.map(c => CAT_COLORS[c].c);
+
+    const chartOpts = (cb) => ({
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:cb}, backgroundColor:'#1e1e1e', titleColor:'#888', bodyColor:'#f0f0f0', borderColor:'#333', borderWidth:1}},
+      scales:{x:{grid:{display:false},ticks:{color:'#555'}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#555'}}}
+    });
+
+    charts[store+series+'sold'] = new Chart(document.getElementById(`${store}${series}sold`), {
+      type:'bar', data:{labels:cats, datasets:[{data:soldVals,backgroundColor:bgColors,borderRadius:5,borderSkipped:false}]},
+      options:chartOpts(ctx=>` ${ctx.raw} шт.`)
+    });
+    charts[store+series+'rev'] = new Chart(document.getElementById(`${store}${series}rev`), {
+      type:'bar', data:{labels:cats, datasets:[{data:revVals,backgroundColor:bgColors,borderRadius:5,borderSkipped:false}]},
+      options:chartOpts(ctx=>` ${ctx.raw}k RSD`)
+    });
+
+    const top10 = [...d.items].sort((a,b)=>b.sold-a.sold).filter(x=>x.sold>0).slice(0,10);
+    charts[store+series+'top'] = new Chart(document.getElementById(`${store}${series}top`), {
+      type:'bar',
+      data:{labels:top10.map(x=>x.name.length>26?x.name.slice(0,26)+'…':x.name), datasets:[{data:top10.map(x=>x.sold),backgroundColor:top10.map(x=>CAT_COLORS[x.cat].c),borderRadius:4,borderSkipped:false}]},
+      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.raw} шт. (${top10[ctx.dataIndex].sku})`}, backgroundColor:'#1e1e1e',titleColor:'#888',bodyColor:'#f0f0f0',borderColor:'#333',borderWidth:1}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#555'}},y:{grid:{display:false},ticks:{color:'#aaa',font:{size:12}}}}}
+    });
+
+    renderTable(store, series);
+  }, 10);
+}
+
+function setCat(store, series, cat) {
+  currentCat[store][series] = cat;
+  renderStoreView(store);
+}
+
+function setSearch(store, series, val) {
+  searchVal[store][series] = val;
+  renderTable(store, series);
+}
+
+function renderTable(store, series) {
+  const d = DATA[store][series];
+  const activeCat = currentCat[store][series];
+  const search = searchVal[store][series].toLowerCase();
+  let items = d.items.filter(x => {
+    const catOk = activeCat === 'ALL' || x.cat === activeCat;
+    const searchOk = !search || x.name.toLowerCase().includes(search) || x.sku.toLowerCase().includes(search);
+    return catOk && searchOk;
+  }).sort((a,b) => b.sold - a.sold);
+
+  // remove dups by sku (keep first)
+  const seen = new Set();
+  items = items.filter(x => { if(x.sku==='—') return true; if(seen.has(x.sku)) return false; seen.add(x.sku); return true; });
+
+  const maxSold = Math.max(...items.map(x=>x.sold), 1);
+  const tbody = document.getElementById(`${store}${series}tbody`);
+  if (!tbody) return;
+  tbody.innerHTML = items.map((x,i) => {
+    const cc = CAT_COLORS[x.cat];
+    const pct = Math.round((x.sold/maxSold)*100);
+    const badge = x.sku === '—'
+      ? `<span style="color:var(--text3);font-family:'DM Mono',monospace;font-size:11px">—</span>`
+      : `<span class="sku-badge" style="background:${cc.bg};color:${cc.c}">${x.sku}</span>`;
+    const soldCell = x.sold === 0
+      ? `<span class="zero">0</span>`
+      : x.sold;
+    return `<tr>
+      <td style="color:var(--text3);font-family:'DM Mono',monospace;font-size:11px">${i+1}</td>
+      <td title="${x.name}">${x.name}</td>
+      <td>${badge}</td>
+      <td class="num">${soldCell}</td>
+      <td class="num">${Math.round(x.rev).toLocaleString('ru-RU')}</td>
+      <td><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${cc.c}"></div></div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── COMPARE VIEW ────────────────────────────────────────────────────────────
+function renderCompare() {
+  const stores = ['ushce','delta','beo'];
+  const storeNames = {ushce:'УШЧЕ',delta:'Delta',beo:'BEO'};
+
+  // Aggregate per store
+  const agg = {};
+  stores.forEach(s => {
+    let skSold=0,skRev=0,dmSold=0,dmRev=0;
+    SK_CATS.forEach(c=>{skSold+=DATA[s].SK.summary[c]?.sold||0; skRev+=DATA[s].SK.summary[c]?.revenue||0;});
+    DM_CATS.forEach(c=>{dmSold+=DATA[s].DM.summary[c]?.sold||0; dmRev+=DATA[s].DM.summary[c]?.revenue||0;});
+    agg[s] = {skSold,skRev,dmSold,dmRev,total:skSold+dmSold,totalRev:skRev+dmRev};
+  });
+
+  // Top 20 across all stores+series
+  let allItems = [];
+  stores.forEach(s => {
+    ['SK','DM'].forEach(series => {
+      DATA[s][series].items.forEach(x => {
+        if(x.sold > 0) allItems.push({...x, store:s, series});
+      });
+    });
+  });
+  // deduplicate same sku same store
+  const seen2 = new Set();
+  allItems = allItems.filter(x => {
+    const key = x.store+x.sku+x.cat;
+    if(x.sku==='—') return true;
+    if(seen2.has(key)) return false; seen2.add(key); return true;
+  });
+  const top20 = allItems.sort((a,b)=>b.sold-a.sold).slice(0,20);
+
+  const html = `
+    <div class="compare-grid">
+      ${stores.map(s=>`
+        <div class="store-card">
+          <div class="store-name ${s}">${storeNames[s]}</div>
+          <div class="stat-row"><span class="stat-label">SK продано</span><span class="stat-val">${agg[s].skSold}</span></div>
+          <div class="stat-row"><span class="stat-label">SK выручка</span><span class="stat-val">${Math.round(agg[s].skRev/1000)}k RSD</span></div>
+          <div class="stat-row"><span class="stat-label">DM продано</span><span class="stat-val">${agg[s].dmSold}</span></div>
+          <div class="stat-row"><span class="stat-label">DM выручка</span><span class="stat-val">${Math.round(agg[s].dmRev/1000)}k RSD</span></div>
+          <div class="stat-row"><span class="stat-label">Итого продано</span><span class="stat-val" style="color:${STORE_COLORS[s]}">${agg[s].total}</span></div>
+          <div class="stat-row"><span class="stat-label">Итого выручка</span><span class="stat-val" style="color:${STORE_COLORS[s]}">${Math.round(agg[s].totalRev/1000)}k RSD</span></div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="card-title">Продажи SK — по магазинам</div>
+        <div style="position:relative;height:200px"><canvas id="cmp_sk_sold"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="card-title">Продажи DM — по магазинам</div>
+        <div style="position:relative;height:200px"><canvas id="cmp_dm_sold"></canvas></div>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="card-title">Выручка SK (000 RSD)</div>
+        <div style="position:relative;height:200px"><canvas id="cmp_sk_rev"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="card-title">Выручка DM (000 RSD)</div>
+        <div style="position:relative;height:200px"><canvas id="cmp_dm_rev"></canvas></div>
+      </div>
+    </div>
+
+    <div class="top-card">
+      <div class="card-title" style="margin-bottom:12px">Топ 20 — все магазины, все серии</div>
+      ${top20.map((x,i) => {
+        const cc = CAT_COLORS[x.cat];
+        const maxTop = top20[0].sold;
+        const pct = Math.round((x.sold/maxTop)*100);
+        return `<div class="top-item">
+          <span class="top-rank">${i+1}</span>
+          <span class="top-name" title="${x.name}">${x.name}</span>
+          <span class="sku-badge" style="background:${cc.bg};color:${cc.c};font-size:10px;padding:2px 6px">${x.cat}</span>
+          <span class="top-store ${x.store}">${storeNames[x.store]}</span>
+          <span class="top-sold">${x.sold}</span>
+          <div class="top-bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${cc.c}"></div></div></div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+
+  document.getElementById('compare-content').innerHTML = html;
+
+  setTimeout(() => {
+    const storeLabels = stores.map(s=>storeNames[s]);
+    const storeColors = stores.map(s=>STORE_COLORS[s]);
+    const chartOpts = (cb) => ({responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:cb},backgroundColor:'#1e1e1e',titleColor:'#888',bodyColor:'#f0f0f0',borderColor:'#333',borderWidth:1}},scales:{x:{grid:{display:false},ticks:{color:'#555'}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#555'}}}});
+
+    new Chart(document.getElementById('cmp_sk_sold'),{type:'bar',data:{labels:storeLabels,datasets:[{data:stores.map(s=>agg[s].skSold),backgroundColor:storeColors,borderRadius:5,borderSkipped:false}]},options:chartOpts(ctx=>` ${ctx.raw} шт.`)});
+    new Chart(document.getElementById('cmp_dm_sold'),{type:'bar',data:{labels:storeLabels,datasets:[{data:stores.map(s=>agg[s].dmSold),backgroundColor:storeColors,borderRadius:5,borderSkipped:false}]},options:chartOpts(ctx=>` ${ctx.raw} шт.`)});
+    new Chart(document.getElementById('cmp_sk_rev'),{type:'bar',data:{labels:storeLabels,datasets:[{data:stores.map(s=>Math.round(agg[s].skRev/1000)),backgroundColor:storeColors,borderRadius:5,borderSkipped:false}]},options:chartOpts(ctx=>` ${ctx.raw}k RSD`)});
+    new Chart(document.getElementById('cmp_dm_rev'),{type:'bar',data:{labels:storeLabels,datasets:[{data:stores.map(s=>Math.round(agg[s].dmRev/1000)),backgroundColor:storeColors,borderRadius:5,borderSkipped:false}]},options:chartOpts(ctx=>` ${ctx.raw}k RSD`)});
+  }, 10);
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+renderStoreView('ushce');
+</script>
+</body>
+</html>
